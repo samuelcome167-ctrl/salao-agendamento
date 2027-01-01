@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-MZ">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salão de Corte Pano Mágico — Agendamento</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    // Configuração de cores personalizadas (Navy & Teal)
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            navy: {
+              700: '#334155',
+              800: '#1E293B',
+              900: '#0F172A'
+            },
+            tealbrand: {
+              50: '#F0FDFA',
+              100: '#CCFBF1',
+              500: '#14B8A6',
+              600: '#0D9488',
+              700: '#0F766E',
+              800: '#115E59'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(-10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Contentor de mensagens Toast -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Cabeçalho Exclusivo do Cliente -->
+  <header class="bg-navy-800 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Ícone SVG Tesoura -->
+        <div class="w-11 h-11 rounded-2xl bg-tealbrand-700 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <circle cx="6" cy="6" r="3" />
+            <circle cx="6" cy="18" r="3" />
+            <line x1="20" y1="4" x2="8.12" y2="15.88" />
+            <line x1="14.47" y1="14.48" x2="20" y2="20" />
+            <line x1="8.12" y1="8.12" x2="12" y2="12" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight leading-tight">
+            Salão de Corte <span class="text-teal-300">Pano Mágico</span>
+          </h1>
+          <p class="text-xs text-slate-300">Agendamento Online • WhatsApp: 258862825018</p>
+        </div>
+      </div>
+
+      <!-- Indicador de atendimento sem filas -->
+      <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold bg-tealbrand-700/40 border border-teal-400/40 text-teal-100 px-3 py-1.5 rounded-full">
+        <span class="w-2 h-2 rounded-full bg-emerald-300 animate-pulse"></span>
+        Vagas em tempo real
+      </span>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+
+    <!-- Banner de Boas-vindas -->
+    <section class="bg-gradient-to-r from-navy-800 to-tealbrand-700 text-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight">Marque o seu corte sem filas</h2>
+        <p class="text-sm text-slate-100 mt-1">
+          Escolha o serviço, o dia e um horário livre abaixo. A vaga fica imediatamente bloqueada após confirmar.
+        </p>
+      </div>
+      <div class="bg-navy-900/45 border border-white/15 rounded-xl px-4 py-3 text-xs shrink-0 space-y-0.5">
+        <div class="font-bold text-teal-200 uppercase tracking-wider">Horário de Funcionamento</div>
+        <div>Segunda a Domingo • 09:00 às 18:30</div>
+        <div class="text-slate-300">Tolerância de atraso: 10 minutos</div>
+      </div>
+    </section>
+
+    <!-- Cartão de Confirmação Pós-Agendamento (Oculto inicialmente) -->
+    <section id="confirmation-card" class="hidden bg-white rounded-2xl border-2 border-tealbrand-600 shadow-lg p-5 sm:p-6 space-y-5">
+      <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-tealbrand-700 bg-tealbrand-50 px-2.5 py-1 rounded-full">
+            &#10003; Reserva Efetuada
+          </span>
+          <h3 class="text-xl font-extrabold text-navy-800 mt-2">O seu horário já está bloqueado!</h3>
+          <p class="text-sm text-slate-600 mt-0.5">
+            Envie a confirmação para o WhatsApp do salão para finalizar ou copie o resumo.
+          </p>
+        </div>
+        <span id="conf-id" class="self-start px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-navy-800 font-mono text-xs font-bold">
+          AG-0000
+        </span>
+      </div>
+
+      <!-- Detalhes da Marcação -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50 border border-slate-200 rounded-xl p-4 text-sm">
+        <div>
+          <div class="text-xs text-slate-500">Serviço</div>
+          <div id="conf-service" class="font-bold text-navy-800 mt-0.5">—</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">Data</div>
+          <div id="conf-date" class="font-bold text-navy-800 mt-0.5">—</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">Hora</div>
+          <div id="conf-time" class="font-bold text-tealbrand-700 mt-0.5">—</div>
+        </div>
+        <div>
+          <div class="text-xs text-slate-500">Valor</div>
+          <div id="conf-price" class="font-bold text-navy-800 mt-0.5">—</div>
+        </div>
+      </div>
+
+      <!-- Ações WhatsApp e Copiar -->
+      <div class="flex flex-col sm:flex-row gap-3">
+        <a id="btn-whatsapp" href="#" target="_blank" rel="noopener noreferrer"
+           class="flex-1 inline-flex items-center justify-center gap-2 bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-sm transition-colors text-center">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+          </svg>
+          <span>Enviar Confirmação no WhatsApp</span>
+        </a>
+
+        <button type="button" onclick="copyBookingSummary()"
+                class="flex-1 inline-flex items-center justify-center gap-2 bg-navy-800 hover:bg-navy-900 text-white font-bold py-3.5 px-5 rounded-xl shadow-sm transition-colors cursor-pointer">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+            <path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1" />
+          </svg>
+          <span>Copiar Resumo</span>
+        </button>
+
+        <button type="button" onclick="startNewBooking()"
+                class="px-5 py-3.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-semibold transition-colors cursor-pointer">
+          Nova Marcação
+        </button>
+      </div>
+
+      <p id="copy-status" class="hidden text-xs font-semibold text-tealbrand-700"></p>
+    </section>
+
+    <!-- Formulário de Agendamento -->
+    <form id="booking-form" onsubmit="handleBookingSubmit(event)" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- Coluna Esquerda: Serviço, Data e Horários -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- 1. Escolha do Serviço -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-navy-800 mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center">1</span>
+            Escolha o Serviço
+          </h3>
+          <div id="services-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- 2. Escolha da Data -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <h3 class="text-base font-bold text-navy-800 mb-4 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center">2</span>
+            Escolha a Data
+          </h3>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="flex gap-2">
+              <button type="button" id="btn-today" onclick="setQuickDate('today')"
+                      class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer">
+                Hoje
+              </button>
+              <button type="button" id="btn-tomorrow" onclick="setQuickDate('tomorrow')"
+                      class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border transition-colors cursor-pointer">
+                Amanhã
+              </button>
+            </div>
+            <input type="date" id="booking-date" required onchange="onDateInputChange(this.value)"
+                   class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium text-navy-800 focus:outline-none focus:ring-2 focus:ring-tealbrand-600" />
+          </div>
+        </div>
+
+        <!-- 3. Escolha do Horário -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h3 class="text-base font-bold text-navy-800 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center">3</span>
+              Escolha o Horário (09:00 – 18:30)
+            </h3>
+            <div class="flex items-center gap-3 text-xs font-semibold">
+              <span class="inline-flex items-center gap-1.5 text-emerald-700">
+                <span class="w-3 h-3 rounded bg-emerald-100 border border-emerald-500"></span>
+                Livre
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-red-700">
+                <span class="w-3 h-3 rounded bg-red-100 border border-red-400"></span>
+                Ocupado
+              </span>
+            </div>
+          </div>
+
+          <div id="slots-grid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5"></div>
+          <p id="slot-error" class="hidden text-xs font-semibold text-red-600 mt-3">
+            Por favor, selecione um horário LIVRE antes de confirmar.
+          </p>
+        </div>
+      </div>
+
+      <!-- Coluna Direita: Dados do Cliente & Resumo -->
+      <div class="lg:col-span-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-sm lg:sticky lg:top-24 space-y-4">
+          <h3 class="text-base font-bold text-navy-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-navy-800 text-white text-xs font-bold inline-flex items-center justify-center">4</span>
+            Os Seus Dados
+          </h3>
+
+          <div>
+            <label for="client-name" class="block text-xs font-semibold text-slate-700 mb-1">Nome completo *</label>
+            <input type="text" id="client-name" required placeholder="Ex.: Carlos Mabunda"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tealbrand-600" />
+          </div>
+
+          <div>
+            <label for="client-phone" class="block text-xs font-semibold text-slate-700 mb-1">Telefone WhatsApp (258...) *</label>
+            <input type="tel" id="client-phone" required placeholder="258841234567"
+                   class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-tealbrand-600" />
+          </div>
+
+          <!-- Resumo Dinâmico -->
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2 text-sm">
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Serviço:</span>
+              <span id="summary-service" class="font-semibold text-navy-800 text-right">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Data:</span>
+              <span id="summary-date" class="font-semibold text-navy-800">—</span>
+            </div>
+            <div class="flex justify-between gap-2">
+              <span class="text-slate-500">Hora:</span>
+              <span id="summary-time" class="font-semibold text-tealbrand-700">Por escolher</span>
+            </div>
+            <div class="border-t border-slate-200 pt-2 flex justify-between gap-2">
+              <span class="font-bold text-slate-700">Total:</span>
+              <span id="summary-price" class="font-extrabold text-navy-800">—</span>
+            </div>
+          </div>
+
+          <button type="submit"
+                  class="w-full bg-tealbrand-700 hover:bg-tealbrand-800 text-white font-bold py-3.5 px-5 rounded-xl shadow-sm transition-colors cursor-pointer">
+            Confirmar Agendamento
+          </button>
+
+          <p class="text-[11px] text-slate-500 text-center leading-relaxed">
+            Após confirmar, o horário é bloqueado imediatamente e poderá enviar a mensagem no WhatsApp do salão.
+          </p>
+        </div>
+      </div>
+    </form>
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-navy-800 text-slate-300 text-xs py-5 px-4 mt-8">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+      <div>&copy; <span id="footer-year"></span> Salão de Corte Pano Mágico. Todos os direitos reservados.</div>
+      <div>Dúvidas? WhatsApp: <span class="text-teal-300 font-semibold">258862825018</span></div>
+    </div>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO PRINCIPAL
+    // =========================================================================
+    const SALON_WHATSAPP = '258862825018';
+    const STORAGE_KEY = 'salao_agendamentos_v1';
+
+    // -------------------------------------------------------------------------
+    // SINCRONIZAÇÃO OPCIONAL COM SUPABASE (Entre aparelhos diferentes)
+    // Quando criar o seu projeto no Supabase, preencha as constantes abaixo:
+    // const SUPABASE_URL = 'https://SEU-PROJETO.supabase.co';
+    // const SUPABASE_ANON_KEY = 'SUA-ANON-KEY-AQUI';
+    // -------------------------------------------------------------------------
+
+    // Lista oficial de serviços e preços em MZN
+    const SERVICES = [
+      { id: 'corte-simples', name: 'Corte Simples', price: 250 },
+      { id: 'corte-degrade', name: 'Corte Degradê', price: 300 },
+      { id: 'corte-barba', name: 'Corte + Barba', price: 400 },
+      { id: 'barba', name: 'Barba', price: 200 },
+      { id: 'sobrancelha', name: 'Sobrancelha', price: 100 }
+    ];
+
+    // Grelha de horários das 09:00 às 18:30 (intervalos de 30 min)
+    const TIME_SLOTS = [];
+    for (let h = 9; h <= 18; h++) {
+      TIME_SLOTS.push(`${String(h).padStart(2, '0')}:00`);
+      TIME_SLOTS.push(`${String(h).padStart(2, '0')}:30`);
+    }
+
+    // Estado da interface
+    let bookings = [];
+    let selectedServiceId = SERVICES[0].id;
+    let selectedDate = getTodayDateStr(0);
+    let selectedTime = null;
+    let lastSummaryText = '';
+
+    // =========================================================================
+    // FUNÇÕES UTILITÁRIAS
+    // =========================================================================
+    function getTodayDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDatePT(dateStr) {
+      if (!dateStr) return '—';
+      const [y, m, d] = dateStr.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function sanitizePhone(phone) {
+      return String(phone || '').replace(/\D/g, '');
+    }
+
+    function showToast(title, message, isError = false) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = `toast-enter pointer-events-auto rounded-xl shadow-lg p-3.5 text-white border-l-4 ${
+        isError ? 'bg-red-900 border-red-400' : 'bg-navy-800 border-teal-400'
+      }`;
+      toast.innerHTML = `
+        <div class="font-bold text-sm">${title}</div>
+        <div class="text-xs text-slate-200 mt-0.5">${message}</div>
+      `;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 4000);
+    }
+
+    // =========================================================================
+    // LEITURA E GRAVAÇÃO NO LOCALSTORAGE
+    // =========================================================================
+    function loadBookings() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        bookings = Array.isArray(parsed) ? parsed : [];
+      } catch (err) {
+        console.error('Erro ao ler localStorage:', err);
+        bookings = [];
+      }
+    }
+
+    function saveBookings() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(bookings));
+      } catch (err) {
+        console.error('Erro ao guardar no localStorage:', err);
+      }
+    }
+
+    /**
+     * Verifica se um horário está ocupado ou bloqueado numa determinada data.
+     * Qualquer registo com status 'confirmed' ou 'blocked' (ou 'Confirmado'/'Bloqueado')
+     * bloqueia imediatamente a vaga.
+     */
+    function isSlotOccupied(date, time) {
+      return bookings.some((b) => {
+        if (b.date !== date || b.time !== time) return false;
+        const st = String(b.status || '').toLowerCase();
+        return st !== 'cancelled' && st !== 'cancelado';
+      });
+    }
+
+    // =========================================================================
+    // RENDERIZAÇÃO DA INTERFACE
+    // =========================================================================
+    function renderServices() {
+      const grid = document.getElementById('services-grid');
+      grid.innerHTML = SERVICES.map((service) => {
+        const active = service.id === selectedServiceId;
+        return `
+          <button type="button" onclick="selectService('${service.id}')"
+                  class="text-left p-4 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                    active
+                      ? 'border-tealbrand-700 bg-tealbrand-50 shadow-sm'
+                      : 'border-slate-200 hover:border-tealbrand-500/60 bg-white'
+                  }">
+            <span class="font-bold text-navy-800 text-sm sm:text-base">${service.name}</span>
+            <span class="font-extrabold text-tealbrand-700 text-sm whitespace-nowrap">${service.price} MZN</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectService(id) {
+      selectedServiceId = id;
+      renderServices();
+      updateSummary();
+    }
+
+    function setQuickDate(type) {
+      selectedDate = type === 'today' ? getTodayDateStr(0) : getTodayDateStr(1);
+      document.getElementById('booking-date').value = selectedDate;
+      selectedTime = null;
+      updateDateButtons();
+      renderSlots();
+      updateSummary();
+    }
+
+    function onDateInputChange(value) {
+      if (!value) return;
+      selectedDate = value;
+      selectedTime = null;
+      updateDateButtons();
+      renderSlots();
+      updateSummary();
+    }
+
+    function updateDateButtons() {
+      const today = getTodayDateStr(0);
+      const tomorrow = getTodayDateStr(1);
+      const activeCls = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border border-navy-800 bg-navy-800 text-white transition-colors cursor-pointer';
+      const idleCls = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-sm font-semibold border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer';
+
+      document.getElementById('btn-today').className = selectedDate === today ? activeCls : idleCls;
+      document.getElementById('btn-tomorrow').className = selectedDate === tomorrow ? activeCls : idleCls;
+    }
+
+    function renderSlots() {
+      // Recarrega sempre do localStorage para garantir estado atualizado
+      loadBookings();
+      const grid = document.getElementById('slots-grid');
+
+      grid.innerHTML = TIME_SLOTS.map((time) => {
+        const occupied = isSlotOccupied(selectedDate, time);
+        const isSelected = !occupied && selectedTime === time;
+
+        if (occupied) {
+          return `
+            <button type="button" disabled aria-label="${time} Ocupado"
+                    class="py-2.5 px-2 rounded-xl border border-red-200 bg-red-50 text-red-500 text-sm font-semibold line-through cursor-not-allowed flex flex-col items-center justify-center">
+              <span>${time}</span>
+              <span class="text-[10px] font-bold uppercase no-underline">Ocupado</span>
+            </button>
+          `;
+        }
+
+        if (isSelected) {
+          return `
+            <button type="button" onclick="selectTime('${time}')"
+                    class="py-2.5 px-2 rounded-xl border-2 border-navy-800 bg-navy-800 text-white text-sm font-bold shadow-sm cursor-pointer flex flex-col items-center justify-center">
+              <span>${time}</span>
+              <span class="text-[10px] font-medium text-teal-200 uppercase">Escolhido</span>
+            </button>
+          `;
+        }
+
+        return `
+          <button type="button" onclick="selectTime('${time}')"
+                  class="py-2.5 px-2 rounded-xl border border-emerald-400 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold transition-colors cursor-pointer flex flex-col items-center justify-center">
+            <span>${time}</span>
+            <span class="text-[10px] font-semibold text-emerald-600 uppercase">Livre</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectTime(time) {
+      if (isSlotOccupied(selectedDate, time)) {
+        showToast('Horário indisponível', `O horário ${time} já foi ocupado.`, true);
+        renderSlots();
+        return;
+      }
+      selectedTime = time;
+      document.getElementById('slot-error').classList.add('hidden');
+      renderSlots();
+      updateSummary();
+    }
+
+    function updateSummary() {
+      const service = SERVICES.find((s) => s.id === selectedServiceId) || SERVICES[0];
+      document.getElementById('summary-service').textContent = service.name;
+      document.getElementById('summary-date').textContent = formatDatePT(selectedDate);
+      document.getElementById('summary-time').textContent = selectedTime || 'Por escolher';
+      document.getElementById('summary-price').textContent = `${service.price} MZN`;
+    }
+
+    // =========================================================================
+    // SUBMISSÃO E BLOQUEIO IMEDIATO DO HORÁRIO
+    // =========================================================================
+    function handleBookingSubmit(event) {
+      event.preventDefault();
+
+      if (!selectedTime) {
+        document.getElementById('slot-error').classList.remove('hidden');
+        showToast('Escolha um horário', 'Selecione uma vaga livre antes de confirmar.', true);
+        return;
+      }
+
+      // Garante leitura fresca antes de gravar
+      loadBookings();
+      if (isSlotOccupied(selectedDate, selectedTime)) {
+        selectedTime = null;
+        renderSlots();
+        updateSummary();
+        showToast('Vaga já ocupada', 'Esse horário acabou de ser reservado. Escolha outro.', true);
+        return;
+      }
+
+      const name = document.getElementById('client-name').value.trim();
+      const phone = sanitizePhone(document.getElementById('client-phone').value);
+      const service = SERVICES.find((s) => s.id === selectedServiceId) || SERVICES[0];
+
+      if (!name || !phone) {
+        showToast('Dados em falta', 'Preencha o seu nome e número de WhatsApp.', true);
+        return;
+      }
+
+      const bookingId = `AG-${Math.floor(1000 + Math.random() * 9000)}`;
+      const bookedTime = selectedTime;
+      const bookedDate = selectedDate;
+
+      const newBooking = {
+        id: bookingId,
+        name,
+        phone,
+        serviceId: service.id,
+        serviceName: service.name,
+        price: service.price,
+        date: bookedDate,
+        time: bookedTime,
+        status: 'confirmed',
+        createdAt: Date.now()
+      };
+
+      // Guarda imediatamente no localStorage
+      bookings.push(newBooking);
+      saveBookings();
+
+      // Limpa selectedTime e re-renderiza a grelha NA HORA (bloqueando imediatamente o horário)
+      selectedTime = null;
+      renderSlots();
+      updateSummary();
+
+      // Mensagem formatada para o WhatsApp do Salão
+      const summaryMessage =
+        `✂️ *NOVO AGENDAMENTO — PANO MÁGICO*\n` +
+        `Código: *${bookingId}*\n` +
+        `Cliente: *${name}*\n` +
+        `Telefone: *${phone}*\n` +
+        `Serviço: *${service.name}* (*${service.price} MZN*)\n` +
+        `Data: *${formatDatePT(bookedDate)}*\n` +
+        `Hora: *${bookedTime}*\n` +
+        `Tolerância de atraso: *10 minutos*`;
+
+      lastSummaryText = summaryMessage;
+      document.getElementById('btn-whatsapp').href =
+        `https://wa.me/${SALON_WHATSAPP}?text=${encodeURIComponent(summaryMessage)}`;
+
+      // Preenche e exibe o cartão de confirmação
+      document.getElementById('conf-id').textContent = bookingId;
+      document.getElementById('conf-service').textContent = service.name;
+      document.getElementById('conf-date').textContent = formatDatePT(bookedDate);
+      document.getElementById('conf-time').textContent = bookedTime;
+      document.getElementById('conf-price').textContent = `${service.price} MZN`;
+
+      document.getElementById('copy-status').classList.add('hidden');
+      document.getElementById('booking-form').classList.add('hidden');
+      document.getElementById('confirmation-card').classList.remove('hidden');
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      showToast('Agendamento confirmado!', `O horário ${bookedTime} foi bloqueado com sucesso.`);
+    }
+
+    // Copiar resumo com document.execCommand('copy') para máxima compatibilidade
+    function copyBookingSummary() {
+      if (!lastSummaryText) return;
+      const temp = document.createElement('textarea');
+      temp.value = lastSummaryText;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        const statusEl = document.getElementById('copy-status');
+        statusEl.textContent = 'Resumo copiado! Pode colar diretamente no WhatsApp.';
+        statusEl.classList.remove('hidden');
+        showToast('Copiado!', 'Resumo copiado para a área de transferência.');
+      } catch (err) {
+        showToast('Aviso', 'Não foi possível copiar automaticamente.', true);
+      }
+      document.body.removeChild(temp);
+    }
+
+    function startNewBooking() {
+      document.getElementById('booking-form').reset();
+      document.getElementById('booking-date').value = selectedDate;
+      selectedTime = null;
+      document.getElementById('confirmation-card').classList.add('hidden');
+      document.getElementById('booking-form').classList.remove('hidden');
+      renderSlots();
+      updateSummary();
+    }
+
+    // =========================================================================
+    // SINCRONIZAÇÃO EM TEMPO REAL ENTRE ABAS (Evento 'storage')
+    // =========================================================================
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        loadBookings();
+        if (selectedTime && isSlotOccupied(selectedDate, selectedTime)) {
+          showToast('Horário atualizado', `O horário ${selectedTime} foi bloqueado ou reservado.`, true);
+          selectedTime = null;
+        }
+        renderSlots();
+        updateSummary();
+      }
+    });
+
+    // =========================================================================
+    // INICIALIZAÇÃO
+    // =========================================================================
+    function init() {
+      document.getElementById('footer-year').textContent = new Date().getFullYear();
+      loadBookings();
+      document.getElementById('booking-date').value = selectedDate;
+      renderServices();
+      updateDateButtons();
+      renderSlots();
+      updateSummary();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
